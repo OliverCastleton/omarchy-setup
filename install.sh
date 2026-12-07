@@ -18,8 +18,9 @@ STRATA_REPO="OliverCastleton/strata"
 
 # Official repo packages (pacman) and AUR packages (yay).
 # fuse2: AppImages (Soros) need libfuse2 to run.
-PACMAN_PKGS=(git github-cli firefox obsidian mpv python python-pipx fuse2)
-AUR_PKGS=(github-desktop-bin spotatui-bin dropbox)
+PACMAN_PKGS=(git github-cli firefox obsidian mpv python python-pipx fuse2 gnome-keyring libsecret)
+# claude-desktop repackages Anthropic's official .deb for Arch (Chat, Cowork, Claude Code in the app).
+AUR_PKGS=(github-desktop-bin spotatui-bin dropbox claude-desktop)
 # Dropbox's AUR package verifies its download with this key (see the AUR PKGBUILD's validpgpkeys).
 DROPBOX_KEY="1C61A2656FB57B7E4DE0F4C1FC918B335044912E"
 # Build deps for the Soros Tauri app (Arch names for the CI's apt list).
@@ -134,6 +135,21 @@ install_claude_code() {
   else
     curl -fsSL https://claude.ai/install.sh | bash
   fi
+}
+
+# Electron doesn't see Hyprland as a known desktop, so without this flag it can't save the login in the keyring.
+claude_desktop_setup() {
+  local flags="$HOME/.config/claude-desktop-flags.conf" line="--password-store=gnome-libsecret"
+  # Cowork runs a local VM and needs hardware virtualization.
+  if [[ "$DRY_RUN" != 1 && ! -e /dev/kvm ]]; then
+    warn "/dev/kvm is missing: Cowork won't work until you enable Intel VT-x / AMD-V (SVM) in the BIOS."
+  fi
+  if [[ -f "$flags" ]] && grep -qxF "$line" "$flags"; then
+    info "Claude Desktop keyring flag already set."
+    return 3
+  fi
+  run mkdir -p "$HOME/.config"
+  if [[ "$DRY_RUN" == 1 ]]; then info "[dry-run] append '$line' to $flags"; else printf '%s\n' "$line" >>"$flags"; fi
 }
 
 # ---------------------------------------------------------------- GitHub sign-in
@@ -287,7 +303,7 @@ summary() {
 ==> Finish by hand (one time)
     1. Dropbox:      open Dropbox from the launcher (Super+Space) and sign in.
     2. Spotify:      run `spotatui` in a terminal and follow its Spotify login steps (Premium needed).
-    3. Claude Code:  run `claude` in a terminal and sign in.
+    3. Claude:       open Claude Desktop from the launcher, or run `claude` in a terminal, and sign in.
     4. Soros:        open Soros, enter your server address and token, then turn on the Time watcher
                      (it lives in the tray icon and starts at login from now on).
     5. Obsidian:     open Obsidian (Super+Shift+O) and open your vault (e.g. from your Dropbox folder).
@@ -307,7 +323,8 @@ main() {
   task "yay (AUR helper)"                   install_yay
   task "Apps from Arch repos"               install_pacman_pkgs
   task "Apps from AUR"                      install_aur_pkgs
-  task "Claude Code"                        install_claude_code
+  task "Claude Code (terminal)"             install_claude_code
+  task "Claude Desktop setup"               claude_desktop_setup
   task "GitHub sign-in"                     github_login
   task "Strata browser"                     install_strata
   task "Soros desktop app"                  install_soros

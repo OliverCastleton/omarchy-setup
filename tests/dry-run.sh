@@ -49,10 +49,11 @@ rm "$B1/yay" "$B1/claude"             # yay and Claude Code missing: both must b
 rc="$(run_script "$B1" "$H1" "$WORK/out1" DRY_RUN=1)"
 [[ "$rc" == 0 ]] && pass "dry run exits 0" || { fail "dry run exits 0 (got $rc)"; cat "$WORK/out1"; }
 expect "announces yay bootstrap" "yay-bin.git" "$WORK/out1"
-expect "installs repo apps" "pacman -S --needed --noconfirm git github-cli firefox obsidian mpv python python-pipx fuse2" "$WORK/out1"
+expect "installs repo apps" "pacman -S --needed --noconfirm git github-cli firefox obsidian mpv python python-pipx fuse2 gnome-keyring libsecret" "$WORK/out1"
 expect "imports dropbox key" "--recv-keys 1C61A2656FB57B7E4DE0F4C1FC918B335044912E" "$WORK/out1"
-expect "installs AUR apps" "github-desktop-bin spotatui-bin dropbox" "$WORK/out1"
+expect "installs AUR apps" "github-desktop-bin spotatui-bin dropbox claude-desktop" "$WORK/out1"
 expect "installs Claude Code" "claude.ai/install.sh" "$WORK/out1"
+expect "claude-desktop keyring flag" "--password-store=gnome-libsecret" "$WORK/out1"
 expect "GitHub sign-in" "[dry-run] gh auth login" "$WORK/out1"
 expect "Strata installer" "packaging/arch/install.sh" "$WORK/out1"
 expect "Soros build" "npx tauri build --bundles appimage" "$WORK/out1"
